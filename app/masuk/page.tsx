@@ -31,6 +31,6 @@ export default function Masuk() {
     <input type="email" placeholder="Email" value={email} onChange={e => setEmail(e.target.value)} />
     <input type="password" placeholder="Kata sandi (min. 6 karakter)" value={sandi} onChange={e => setSandi(e.target.value)} />
     <div className="flex gap-3"><button className="btn" onClick={() => kirim(false)}>Masuk</button><button className="btn" onClick={() => kirim(true)}>Daftar</button></div>
-    <p role="status">{info}</p><a href="/">Kembali ke toko</a>
+    <p role="status">{info}</p><a href="/">Kembali ke toko</a> <a href="/privasi">Kebijakan privasi</a>
   </main>;
 }
