@@ -15,7 +15,7 @@ export default function Masuk() {
     if (data.session) location.assign("/"); else setInfo("Cek email untuk konfirmasi akun, lalu masuk.");
   }
   return <main className="mx-auto max-w-sm space-y-5 p-4">
-    <div className="panel !p-1" style={{ ["--a" as string]: "#ff2e93" }}><img src="/banner.jpg" alt="JB VENZXX#" className="w-full rounded-lg" /></div>
+    <div className="panel !p-1" style={{ ["--a" as string]: "#ff2e93" }}><img src="/banner.jpg" alt="JB VENZXXX#" className="w-full rounded-lg" /></div>
     <p className="burst">TRUSTED SHOP, HAPPY BUYER!</p>
     <div className="panel space-y-3">
       <h1>Masuk</h1>

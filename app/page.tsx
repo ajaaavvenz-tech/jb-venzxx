@@ -1,6 +1,8 @@
 "use client";
 import { useCallback, useEffect, useState } from "react";
 import { db, rp, wa } from "@/lib/db";
+import Beranda, { faq } from "@/components/Beranda";
+import TopupGame from "@/components/TopupGame";
 
 type Produk = { id: string; nama: string; deskripsi: string; kategori: string; harga: number; harga_diskon: number | null; stok: number; gambar: string | null };
 type Profil = { id: string; nama: string; saldo: number; admin: boolean };
@@ -12,8 +14,10 @@ const TAB = [
   ["home", "Home", "#ffe600", "M3 11l9-8 9 8v10h-6v-6H9v6H3z"],
   ["stok", "Stok", "#ff2e93", "M3 8l9-5 9 5v9l-9 5-9-5zM3 8l9 5 9-5M12 13v9"],
   ["topup", "Top Up", "#9dff3c", "M13 2L4 14h7l-1 8 10-13h-7z"],
+  ["saldo", "Saldo", "#ffd000", "M3 7h16a2 2 0 012 2v10H3zM3 7l13-4v4M16 14h2"],
   ["transaksi", "Transaksi", "#ff8a00", "M5 3h14v18l-3-2-4 2-4-2-3 2zM8 8h8M8 12h8"],
   ["profil", "Profil", "#00e5ff", "M12 12a5 5 0 100-10 5 5 0 000 10zM3 22c1-10 17-10 18 0"],
+  ["bantuan", "Bantuan", "#fffbea", "M12 22a10 10 0 100-20 10 10 0 000 20zM9 9a3 3 0 116 0c0 2-3 2-3 5M12 18h.01"],
 ] as const;
 const WARNA = ["#ff2e93", "#00e5ff", "#9dff3c", "#ff8a00", "#ffe600"];
 const tgl = (d: string) => new Date(d).toLocaleString("id-ID", { dateStyle: "medium", timeStyle: "short" });
@@ -100,25 +104,13 @@ export default function Home() {
 
   return <div className="mx-auto max-w-4xl space-y-5 p-3" style={{ ["--a" as string]: aksen }}>
     <header className="flex items-center justify-between gap-2">
-      <div className="logo text-2xl">JB VENZXX#</div>
+      <div className="logo text-2xl">JB VENZXXX#</div>
       {me ? <button className="chip" onClick={() => ke("profil")}>{rp(me.saldo)}</button> : <a className="chip" href="/masuk">Masuk</a>}
     </header>
     {pesan && <button role="status" className="panel w-full text-left" onClick={() => setPesan("")}>{pesan} (ketuk untuk tutup)</button>}
     {muatan && <p className="burst">Memuat...</p>}
 
-    {tab === "home" && <>
-      <div className="panel !p-1"><img src="/banner.jpg" alt="JB VENZXX#" className="w-full rounded-lg" /><h1 className="!text-4xl px-2 py-1">JB VENZXX#</h1></div>
-      <p className="burst">BUY • SELL • TOP UP • MORE</p>
-      <div className="grid grid-cols-3 gap-3">
-        {[["Top Up Saldo", "topup", "#9dff3c"], ["Stok Akun", "stok", "#ff2e93"], ["Transaksi", "transaksi", "#ff8a00"]].map(([n, t, w]) =>
-          <button key={t} className="tile" style={{ background: w }} onClick={() => ke(t)}>{n}</button>)}
-        <a className="tile" style={{ background: "#00e5ff" }} href={wa("Halo vena, saya butuh bantuan")}>Bantuan</a>
-        <button className="tile" style={{ background: "#ffe600" }} onClick={() => ke("profil")}>Profil</button>
-        <a className="tile" style={{ background: "#fffbea" }} href={wa("Halo vena")}>WhatsApp</a>
-      </div>
-      <h2>Produk unggulan</h2>
-      {produk.length ? kartu(produk.slice(0, 4)) : !muatan && <p className="panel">Stok sedang disiapkan.</p>}
-    </>}
+    {tab === "home" && <Beranda />}
 
     {tab === "stok" && <>
       <h1>Stok akun</h1>
@@ -130,8 +122,19 @@ export default function Home() {
       {tampil.length ? kartu(tampil) : !muatan && <p className="panel">Belum ada akun yang cocok.</p>}
     </>}
 
-    {tab === "topup" && <>
-      <h1>Top up saldo</h1>
+    {tab === "topup" && <TopupGame />}
+
+    {tab === "bantuan" && <>
+      <h1>Bantuan</h1>
+      <a className="btn w-full" href={wa("Halo Admin JB VENZXXX#, saya ingin bertanya mengenai layanan marketplace.")}>Chat admin di WhatsApp</a>
+      {faq.map(([q, j]) => <details key={q} className="panel"><summary className="cursor-pointer font-bold">{q}</summary><p className="mt-2">{j}</p></details>)}
+    </>}
+
+    {tab === "saldo" && <>
+      <h1>Saldo</h1>
+      {!me ? masukDulu : <div className="panel grid grid-cols-3 gap-2 text-center">
+        {[["Tersedia", me.saldo], ["Deposit", mutasi.filter(m => m.jumlah > 0).reduce((t, m) => t + m.jumlah, 0)], ["Terpakai", -mutasi.filter(m => m.jumlah < 0).reduce((t, m) => t + m.jumlah, 0)]].map(([n, v]) => <div key={n}><small>{n}</small><br /><b className="text-yellow-300">{rp(Number(v))}</b></div>)}
+      </div>}
       <div className="grid grid-cols-3 gap-3">{[10000, 25000, 50000, 100000, 200000, 500000].map((n, i) =>
         <button key={n} className="tile" aria-pressed={n === nominal} style={{ background: WARNA[i % 5], outline: n === nominal ? "4px solid white" : "none" }} onClick={() => setNominal(n)}>{rp(n)}</button>)}</div>
       <div className="panel space-y-3">

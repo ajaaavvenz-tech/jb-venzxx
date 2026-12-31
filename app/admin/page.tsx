@@ -87,6 +87,7 @@ export default function Admin() {
       <button className="chip" aria-pressed={f.aktif} onClick={() => setF({ ...f, aktif: !f.aktif })}>{f.aktif ? "Tampil di toko" : "Disembunyikan"}</button>
       <button className="btn w-full" disabled={sibuk || !f.nama || !(Number(f.harga) > 0)} onClick={simpan}>Simpan</button>
       {f.id && <button className="menu" onClick={() => { setF(kosong); setFoto(null); }}>Batal edit</button>}
+      <button className="menu" disabled={sibuk} onClick={() => confirm("Arsipkan semua produk yang stoknya habis? Riwayat pesanan tetap aman.") && jalan(async () => db.from("produk").update({ aktif: false }).eq("stok", 0), "Produk habis diarsipkan.")}>Arsipkan produk SOLD</button>
       {produk.map(p => <div key={p.id} className="flex items-center justify-between gap-2"><span>{p.nama} · {rp(p.harga)} · stok {p.stok}{p.aktif ? "" : " (sembunyi)"}</span>
         <button className="chip" onClick={() => { setF({ ...p, harga: String(p.harga), harga_diskon: p.harga_diskon ? String(p.harga_diskon) : "", stok: String(p.stok), gambar: p.gambar ?? "" }); setFoto(null); window.scrollTo(0, 0); }}>Edit</button></div>)}
     </section>

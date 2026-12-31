@@ -20,3 +20,7 @@ input{width:100%;background:var(--w);color:var(--k);border:3px solid var(--k);bo
 .burst{background:var(--y);color:var(--k);font-family:Bangers,cursive;letter-spacing:.08em;text-align:center;padding:6px;transform:rotate(-1.5deg);border:3px solid var(--k)}
 :focus-visible{outline:3px solid var(--c)}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}.card:hover,.btn:active{transform:none}}
+@keyframes warna{to{filter:hue-rotate(360deg)}}.hidup{animation:warna 8s linear infinite}
+@supports (animation-timeline:view()){@keyframes naik{from{opacity:.2;translate:0 30px}}.muncul{animation:naik linear both;animation-timeline:view();animation-range:entry 0% entry 25%}}
+@media (prefers-reduced-motion:reduce){.hidup,.muncul{animation:none}}
+.nav{grid-template-columns:repeat(7,1fr);gap:1px;padding-left:2px;padding-right:2px}.nav button{font-size:.62rem}
