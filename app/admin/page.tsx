@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
+import AdminTampilan from "@/components/AdminTampilan";
 import { db, rp } from "@/lib/db";
 type Row = Record<string, any>;
 const kosong = { id: "", nama: "", kategori: "Free Fire", harga: "", harga_diskon: "", stok: "1", deskripsi: "", gambar: "", aktif: true };
@@ -26,7 +27,7 @@ export default function Admin() {
     setBoleh(!!me?.admin);
     if (!me?.admin) return;
     setTop((await db.from("topup").select("*").eq("status", "menunggu")).data ?? []);
-    setProduk((await db.from("produk").select("*").order("nama")).data ?? []);
+    setProduk((await db.from("produk").select("*").eq("dihapus", false).order("nama")).data ?? []);
     setMedia((await db.from("media").select("*").order("urutan").order("dibuat", { ascending: false })).data ?? []);
   }
   useEffect(() => { muat(); }, []);
@@ -87,9 +88,9 @@ export default function Admin() {
       <button className="chip" aria-pressed={f.aktif} onClick={() => setF({ ...f, aktif: !f.aktif })}>{f.aktif ? "Tampil di toko" : "Disembunyikan"}</button>
       <button className="btn w-full" disabled={sibuk || !f.nama || !(Number(f.harga) > 0)} onClick={simpan}>Simpan</button>
       {f.id && <button className="menu" onClick={() => { setF(kosong); setFoto(null); }}>Batal edit</button>}
-      <button className="menu" disabled={sibuk} onClick={() => confirm("Arsipkan semua produk yang stoknya habis? Riwayat pesanan tetap aman.") && jalan(async () => db.from("produk").update({ aktif: false }).eq("stok", 0), "Produk habis diarsipkan.")}>Arsipkan produk SOLD</button>
+      <button className="menu" disabled={sibuk} onClick={() => confirm("Hapus semua produk SOLD (stok 0) dari web dan admin?") && jalan(async () => db.from("produk").update({ dihapus: true, aktif: false }).eq("stok", 0), "Produk SOLD dihapus.")}>Hapus semua SOLD</button>
       {produk.map(p => <div key={p.id} className="flex items-center justify-between gap-2"><span>{p.nama} · {rp(p.harga)} · stok {p.stok}{p.aktif ? "" : " (sembunyi)"}</span>
-        <button className="chip" onClick={() => { setF({ ...p, harga: String(p.harga), harga_diskon: p.harga_diskon ? String(p.harga_diskon) : "", stok: String(p.stok), gambar: p.gambar ?? "" }); setFoto(null); window.scrollTo(0, 0); }}>Edit</button></div>)}
+        <button className="chip" onClick={() => { setF({ ...p, harga: String(p.harga), harga_diskon: p.harga_diskon ? String(p.harga_diskon) : "", stok: String(p.stok), gambar: p.gambar ?? "" }); setFoto(null); window.scrollTo(0, 0); }}>Edit</button><button className="chip" disabled={sibuk} onClick={() => confirm(`Hapus ${p.nama} dari web dan admin?`) && jalan(async () => db.from("produk").update({ dihapus: true, aktif: false }).eq("id", p.id), "Produk dihapus.")}>Hapus</button></div>)}
     </section>
 
     <section className="panel space-y-2"><h2>Ganti QRIS</h2>
@@ -106,6 +107,7 @@ export default function Admin() {
         {m.jenis === "musik" && <button className="chip" onClick={() => jalan(async () => db.from("media").update({ urutan: Math.min(...media.map(x => x.urutan)) - 1 }).eq("id", m.id), "Urutan diubah.")}>Naik</button>}
         <button className="chip" onClick={() => confirm("Hapus dari web?") && jalan(async () => db.from("media").delete().eq("id", m.id), "Dihapus.")}>Hapus</button></span></div>)}
     </section>
+    <AdminTampilan />
     <a className="menu" href="/">Kembali ke toko</a>
   </main>;
 }

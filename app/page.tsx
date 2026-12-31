@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { db, rp, wa } from "@/lib/db";
 import Beranda, { faq } from "@/components/Beranda";
-import TopupGame from "@/components/TopupGame";
+import TopupGame, { Langkah } from "@/components/TopupGame";
 
 type Produk = { id: string; nama: string; deskripsi: string; kategori: string; harga: number; harga_diskon: number | null; stok: number; gambar: string | null };
 type Profil = { id: string; nama: string; saldo: number; admin: boolean };
@@ -132,6 +132,7 @@ export default function Home() {
 
     {tab === "saldo" && <>
       <h1>Saldo</h1>
+      <div className="flex justify-around text-4xl">{["💵","💰","🤑","🪙","💸"].map(e => <span key={e} className="melayang">{e}</span>)}</div>
       {!me ? masukDulu : <div className="panel grid grid-cols-3 gap-2 text-center">
         {[["Tersedia", me.saldo], ["Deposit", mutasi.filter(m => m.jumlah > 0).reduce((t, m) => t + m.jumlah, 0)], ["Terpakai", -mutasi.filter(m => m.jumlah < 0).reduce((t, m) => t + m.jumlah, 0)]].map(([n, v]) => <div key={n}><small>{n}</small><br /><b className="text-yellow-300">{rp(Number(v))}</b></div>)}
       </div>}
@@ -179,6 +180,8 @@ export default function Home() {
       <a className="menu" href={wa("Halo vena")}>Hubungi admin</a>
       <a className="menu" href="/privasi">Kebijakan privasi</a>
     </>}
+
+    {(tab === "stok" || tab === "saldo") && <Langkah jenis={tab} />}
 
     {detail && <div className="fixed inset-0 z-30 overflow-y-auto bg-black/80 p-4" role="dialog" aria-modal="true">
       <div className="panel mx-auto max-w-md space-y-3">

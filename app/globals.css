@@ -24,3 +24,12 @@ input{width:100%;background:var(--w);color:var(--k);border:3px solid var(--k);bo
 @supports (animation-timeline:view()){@keyframes naik{from{opacity:.2;translate:0 30px}}.muncul{animation:naik linear both;animation-timeline:view();animation-range:entry 0% entry 25%}}
 @media (prefers-reduced-motion:reduce){.hidup,.muncul{animation:none}}
 .nav{grid-template-columns:repeat(7,1fr);gap:1px;padding-left:2px;padding-right:2px}.nav button{font-size:.62rem}
+.panel{background:linear-gradient(135deg,#ffffff24,#ffffff08 40%,#1b1530b0);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+body::before{content:"";position:fixed;inset:-20%;z-index:-1;pointer-events:none;background:radial-gradient(circle at 20% 25%,var(--p) 0,transparent 28%),radial-gradient(circle at 80% 35%,var(--c) 0,transparent 25%),radial-gradient(circle at 45% 80%,var(--v) 0,transparent 32%);opacity:.45;animation:gerak 14s ease-in-out infinite alternate}
+@keyframes gerak{to{transform:translate(8%,-6%) scale(1.12)}}
+@keyframes layang{50%{transform:translateY(-6px) rotate(6deg)}}.melayang{animation:layang 3s ease-in-out infinite}
+.card:hover,.card:active{transform:perspective(600px) rotateX(7deg) rotateY(-7deg) translateY(-5px)}
+[data-tema=ramadan]{--y:#ffd86b;--p:#0f9d68;--c:#5ee6b0;--v:#0b6b4a}
+[data-tema=merdeka]{--y:#fff;--p:#e31b23;--c:#ff7b7b;--v:#b3000c}
+[data-tema=tahunbaru]{--y:#ffd700;--p:#ff6a00;--c:#7ad7ff;--v:#3b2bff}
+@media (prefers-reduced-motion:reduce){body::before,.melayang{animation:none}}

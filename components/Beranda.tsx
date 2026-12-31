@@ -1,3 +1,4 @@
+import { Banner } from "@/components/Tampilan";
 import { wa } from "@/lib/db";
 const W = ["#ff2e93", "#00e5ff", "#ffe600", "#9dff3c"];
 const halo = wa("Halo Admin JB VENZXXX#, saya ingin bertanya mengenai layanan marketplace.");
@@ -20,7 +21,7 @@ const Judul = ({ t }: { t: string }) => <h2 className="!text-2xl">{t}</h2>;
 export default function Beranda() {
   return <div className="space-y-8">
     <section className="panel space-y-3 !p-2">
-      <img src="/banner.jpg" alt="Ilustrasi JB VENZXXX#" className="w-full rounded-lg" />
+      <Banner />
       <h1 className="hidup !text-4xl">WELCOME TO JB VENZXXX#</h1>
       <p className="burst">YOUR TRUSTED DIGITAL MARKETPLACE.</p>
       <p>Bukan sekadar tempat transaksi digital. Ini tempat untuk pengalaman jual beli yang lebih nyaman, praktis, dan transparan.</p>
