@@ -78,7 +78,8 @@ export default function Home() {
   const tampil = produk
     .filter(p => (kat === "Semua" || p.kategori === kat) && p.nama.toLowerCase().includes(cari.toLowerCase()))
     .sort((a, b) => (harga(a) - harga(b)) * (murah ? 1 : -1));
-  const qris = process.env.NEXT_PUBLIC_QRIS_URL;
+  const [qris, setQris] = useState("");
+  useEffect(() => { db.from("setelan").select("nilai").eq("kunci", "qris").maybeSingle().then(({ data }) => setQris(data?.nilai ?? "")); }, []);
   const aksen = TAB.find(t => t[0] === tab)![2];
 
   const kartu = (list: Produk[]) => <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
@@ -106,7 +107,7 @@ export default function Home() {
     {muatan && <p className="burst">Memuat...</p>}
 
     {tab === "home" && <>
-      <div className="panel !p-1"><img src="/banner.jpg" alt="JB VENZXX#" className="w-full rounded-lg" /></div>
+      <div className="panel !p-1"><img src="/banner.jpg" alt="JB VENZXX#" className="w-full rounded-lg" /><h1 className="!text-4xl px-2 py-1">JB VENZXX#</h1></div>
       <p className="burst">BUY • SELL • TOP UP • MORE</p>
       <div className="grid grid-cols-3 gap-3">
         {[["Top Up Saldo", "topup", "#9dff3c"], ["Stok Akun", "stok", "#ff2e93"], ["Transaksi", "transaksi", "#ff8a00"]].map(([n, t, w]) =>
