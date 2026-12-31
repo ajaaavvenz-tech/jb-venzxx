@@ -1,33 +1,62 @@
 "use client";
 import { useCallback, useEffect, useState } from "react";
-import { motion, MotionConfig } from "framer-motion";
 import { db, rp, wa } from "@/lib/db";
 
 type Produk = { id: string; nama: string; deskripsi: string; kategori: string; harga: number; harga_diskon: number | null; stok: number; gambar: string | null };
 type Profil = { id: string; nama: string; saldo: number; admin: boolean };
 type Pesanan = { id: string; nomor: number; nama_produk: string; harga: number; status: string };
+type Mutasi = { id: number; jumlah: number; ket: string; dibuat: string };
+type Topup = { id: string; nominal: number; status: string; dibuat: string };
+
+const TAB = [
+  ["home", "Home", "#ffe600", "M3 11l9-8 9 8v10h-6v-6H9v6H3z"],
+  ["stok", "Stok", "#ff2e93", "M3 8l9-5 9 5v9l-9 5-9-5zM3 8l9 5 9-5M12 13v9"],
+  ["topup", "Top Up", "#9dff3c", "M13 2L4 14h7l-1 8 10-13h-7z"],
+  ["transaksi", "Transaksi", "#ff8a00", "M5 3h14v18l-3-2-4 2-4-2-3 2zM8 8h8M8 12h8"],
+  ["profil", "Profil", "#00e5ff", "M12 12a5 5 0 100-10 5 5 0 000 10zM3 22c1-10 17-10 18 0"],
+] as const;
+const WARNA = ["#ff2e93", "#00e5ff", "#9dff3c", "#ff8a00", "#ffe600"];
+const tgl = (d: string) => new Date(d).toLocaleString("id-ID", { dateStyle: "medium", timeStyle: "short" });
 
 export default function Home() {
+  const [tab, setTab] = useState("home");
   const [produk, setProduk] = useState<Produk[]>([]);
   const [me, setMe] = useState<Profil | null>(null);
   const [orders, setOrders] = useState<Pesanan[]>([]);
+  const [mutasi, setMutasi] = useState<Mutasi[]>([]);
+  const [topups, setTopups] = useState<Topup[]>([]);
   const [cari, setCari] = useState("");
   const [kat, setKat] = useState("Semua");
   const [murah, setMurah] = useState(true);
   const [nominal, setNominal] = useState(25000);
+  const [detail, setDetail] = useState<Produk | null>(null);
   const [sibuk, setSibuk] = useState(false);
+  const [muatan, setMuatan] = useState(true);
   const [pesan, setPesan] = useState("");
 
   const muat = useCallback(async () => {
     const p = await db.from("produk").select("*").eq("aktif", true);
-    if (p.error) setPesan("Produk gagal dimuat. Periksa pengaturan Supabase.");
+    if (p.error) setPesan("Produk gagal dimuat. Coba muat ulang.");
     setProduk(p.data ?? []);
     const { data: { user } } = await db.auth.getUser();
-    if (!user) return setMe(null);
-    setMe((await db.from("profil").select("*").eq("id", user.id).single()).data);
-    setOrders((await db.from("pesanan").select("*").eq("user_id", user.id).order("nomor", { ascending: false })).data ?? []);
+    if (user) {
+      const [a, b, c, d] = await Promise.all([
+        db.from("profil").select("*").eq("id", user.id).single(),
+        db.from("pesanan").select("*").eq("user_id", user.id).order("nomor", { ascending: false }),
+        db.from("mutasi").select("*").eq("user_id", user.id).order("id", { ascending: false }),
+        db.from("topup").select("*").eq("user_id", user.id).order("dibuat", { ascending: false }),
+      ]);
+      setMe(a.data); setOrders(b.data ?? []); setMutasi(c.data ?? []); setTopups(d.data ?? []);
+    } else { setMe(null); setOrders([]); setMutasi([]); setTopups([]); }
+    setMuatan(false);
   }, []);
   useEffect(() => { muat(); }, [muat]);
+  useEffect(() => {
+    const baca = () => { const h = location.hash.slice(1); setTab(TAB.some(t => t[0] === h) ? h : "home"); window.scrollTo(0, 0); };
+    baca(); window.addEventListener("hashchange", baca);
+    return () => window.removeEventListener("hashchange", baca);
+  }, []);
+  const ke = (t: string) => { location.hash = t; };
 
   const harga = (p: Produk) => p.harga_diskon ?? p.harga;
   async function beli(p: Produk) {
@@ -35,84 +64,132 @@ export default function Home() {
     if (!confirm(`Beli ${p.nama} seharga ${rp(harga(p))} dengan saldo?`)) return;
     setSibuk(true);
     const { data, error } = await db.rpc("beli", { p_produk: p.id, p_req: crypto.randomUUID() });
-    setPesan(error ? error.message : `Pesanan #${data} dibuat. Buka Pesanan Saya untuk chat admin.`);
-    await muat(); setSibuk(false);
+    setPesan(error ? error.message : `Pesanan #${data} dibuat. Cek halaman Transaksi.`);
+    setDetail(null); await muat(); setSibuk(false);
   }
   async function topup() {
     if (!me) return location.assign("/masuk");
     setSibuk(true);
     const { error } = await db.from("topup").insert({ user_id: me.id, nominal });
-    setPesan(error ? error.message : "Permintaan top up tercatat. Bayar lewat QRIS, lalu kirim bukti ke admin.");
-    setSibuk(false);
+    setPesan(error ? error.message : "Permintaan tercatat. Bayar, lalu kirim bukti ke admin.");
+    await muat(); setSibuk(false);
   }
+
   const tampil = produk
     .filter(p => (kat === "Semua" || p.kategori === kat) && p.nama.toLowerCase().includes(cari.toLowerCase()))
     .sort((a, b) => (harga(a) - harga(b)) * (murah ? 1 : -1));
   const qris = process.env.NEXT_PUBLIC_QRIS_URL;
+  const aksen = TAB.find(t => t[0] === tab)![2];
 
-  return (
-    <MotionConfig reducedMotion="user">
-    <div className="mx-auto grid max-w-7xl gap-5 p-3 lg:grid-cols-[220px_1fr_260px]">
-      <aside className="panel space-y-2 self-start lg:sticky lg:top-3">
-        <div className="logo text-3xl">JB VENZXX#</div>
-        {me ? <div>
-          <p>Halo, {me.nama}<br /><small>ID #{me.id.slice(0, 8)} · Online</small></p>
-          <p className="text-2xl font-bold text-yellow-300">{rp(me.saldo)}</p>
-        </div> : <a className="btn w-full" href="/masuk">Masuk / Daftar</a>}
-        <nav className="grid grid-cols-2 gap-1 lg:grid-cols-1">
-          <a className="menu" href="#beranda">Beranda</a>
-          <a className="menu" href="#store">Store</a>
-          <a className="menu" href="#topup">Top Up Saldo</a>
-          {me && <a className="menu" href="#pesanan">Pesanan Saya</a>}
-          <a className="menu" href={wa("Halo vena, saya butuh bantuan")}>Bantuan</a>
-          {me?.admin && <a className="menu" href="/admin">Admin</a>}
-          {me && <button className="menu" onClick={async () => { await db.auth.signOut(); setOrders([]); muat(); }}>Logout</button>}
-        </nav>
-      </aside>
+  const kartu = (list: Produk[]) => <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
+    {list.map((p, i) => <article key={p.id} className="card panel flex flex-col gap-1 !p-2" style={{ ["--a" as string]: WARNA[i % 5] }}>
+      <button onClick={() => setDetail(p)} aria-label={`Detail ${p.nama}`}>
+        {p.gambar ? <img src={p.gambar} alt={p.nama} loading="lazy" className="aspect-square w-full rounded-lg object-cover" />
+          : <div className="logo grid aspect-square place-items-center text-xl">{p.kategori}</div>}
+      </button>
+      <span className="self-start rounded px-2 text-sm font-bold text-black" style={{ background: WARNA[i % 5] }}>{p.kategori}</span>
+      <b>{p.nama}</b>
+      {p.harga_diskon !== null && <s className="text-sm opacity-60">{rp(p.harga)}</s>}
+      <b className="mt-auto text-xl text-yellow-300">{rp(harga(p))}</b>
+      <small>{p.stok > 0 ? `Stok ${p.stok}` : "Habis"}</small>
+      <button className="btn" disabled={sibuk || p.stok < 1} onClick={() => beli(p)}>Beli</button>
+    </article>)}
+  </div>;
+  const masukDulu = <div className="panel space-y-3 text-center"><p>Masuk dulu untuk melihat bagian ini.</p><a className="btn" href="/masuk">Masuk / Daftar</a></div>;
 
-      <main id="beranda" className="min-w-0 space-y-5">
-        <div className="wrap"><div className="panel !p-1"><img src="/banner.jpg" alt="JB VENZXX#, buy, sell, top up" className="w-full" /></div></div>
-        {pesan && <p role="status" className="panel !border-yellow-300">{pesan}</p>}
-        <section id="store">
-          <h2>Produk unggulan</h2>
-          <input placeholder="Cari produk" value={cari} onChange={e => setCari(e.target.value)} />
-          <div className="my-2 flex flex-wrap gap-2">
-            {["Semua", ...new Set(produk.map(p => p.kategori))].map(k =>
-              <button key={k} className="menu !w-auto" aria-pressed={k === kat} style={k === kat ? { background: "#a020f0" } : undefined} onClick={() => setKat(k)}>{k}</button>)}
-            <button className="menu !w-auto" onClick={() => setMurah(!murah)}>{murah ? "Termurah" : "Termahal"}</button>
-          </div>
-          {!tampil.length && <p className="panel">Belum ada produk yang cocok.</p>}
-          <div className="grid grid-cols-2 gap-4 xl:grid-cols-4">
-            {tampil.map(p => <motion.article key={p.id} className="wrap" whileHover={{ y: -6, rotateX: 6, rotateY: -6 }} style={{ transformPerspective: 700 }}>
-              <div className="panel flex h-full flex-col gap-1 !p-2">
-                {p.gambar ? <img src={p.gambar} alt={p.nama} className="aspect-square w-full object-cover" /> : <div className="logo grid aspect-square place-items-center bg-purple-900 text-center text-2xl">{p.kategori}</div>}
-                {p.harga_diskon !== null && <span className="self-start bg-yellow-300 px-2 text-black">Promo <s>{rp(p.harga)}</s></span>}
-                <b>{p.nama}</b><small>{p.deskripsi}</small>
-                <b className="mt-auto text-xl text-yellow-300">{rp(harga(p))}</b>
-                <small>{p.stok > 0 ? `Stok ${p.stok}` : "Habis"}</small>
-                <button className="btn" disabled={sibuk || p.stok < 1} onClick={() => beli(p)}>Beli sekarang</button>
-              </div></motion.article>)}
-          </div>
-        </section>
-        {me && <section id="pesanan"><h2>Pesanan saya</h2>
-          {!orders.length && <p>Belum ada pesanan.</p>}
-          {orders.map(o => <div key={o.id} className="panel mb-2 flex items-center justify-between gap-2">
-            <span>#{o.nomor} {o.nama_produk}<br />{rp(o.harga)}, {o.status}</span>
-            <a className="btn" href={wa(`Halo vena\nNama: ${me.nama}\nPesanan: #${o.nomor}\nProduk: ${o.nama_produk}\nHarga: ${rp(o.harga)}\nPembayaran: Lunas (saldo)\nStatus: ${o.status}`)}>Chat admin</a>
-          </div>)}
-        </section>}
-      </main>
+  return <div className="mx-auto max-w-4xl space-y-5 p-3" style={{ ["--a" as string]: aksen }}>
+    <header className="flex items-center justify-between gap-2">
+      <div className="logo text-2xl">JB VENZXX#</div>
+      {me ? <button className="chip" onClick={() => ke("profil")}>{rp(me.saldo)}</button> : <a className="chip" href="/masuk">Masuk</a>}
+    </header>
+    {pesan && <button role="status" className="panel w-full text-left" onClick={() => setPesan("")}>{pesan} (ketuk untuk tutup)</button>}
+    {muatan && <p className="burst">Memuat...</p>}
 
-      <aside id="topup" className="panel space-y-2 self-start">
-        <h2>Top up saldo</h2>
-        <div className="grid grid-cols-4 gap-1">{[10000, 25000, 50000, 100000].map(n =>
-          <button key={n} className="menu !px-1 !text-center" style={n === nominal ? { background: "#a020f0" } : undefined} onClick={() => setNominal(n)}>{n / 1000}K</button>)}</div>
-        <input type="number" min={10000} aria-label="Nominal custom" value={nominal} onChange={e => setNominal(Number(e.target.value))} />
+    {tab === "home" && <>
+      <div className="panel !p-1"><img src="/banner.jpg" alt="JB VENZXX#" className="w-full rounded-lg" /></div>
+      <p className="burst">BUY • SELL • TOP UP • MORE</p>
+      <div className="grid grid-cols-3 gap-3">
+        {[["Top Up Saldo", "topup", "#9dff3c"], ["Stok Akun", "stok", "#ff2e93"], ["Transaksi", "transaksi", "#ff8a00"]].map(([n, t, w]) =>
+          <button key={t} className="tile" style={{ background: w }} onClick={() => ke(t)}>{n}</button>)}
+        <a className="tile" style={{ background: "#00e5ff" }} href={wa("Halo vena, saya butuh bantuan")}>Bantuan</a>
+        <button className="tile" style={{ background: "#ffe600" }} onClick={() => ke("profil")}>Profil</button>
+        <a className="tile" style={{ background: "#fffbea" }} href={wa("Halo vena")}>WhatsApp</a>
+      </div>
+      <h2>Produk unggulan</h2>
+      {produk.length ? kartu(produk.slice(0, 4)) : !muatan && <p className="panel">Stok sedang disiapkan.</p>}
+    </>}
+
+    {tab === "stok" && <>
+      <h1>Stok akun</h1>
+      <input placeholder="Cari akun..." value={cari} onChange={e => setCari(e.target.value)} />
+      <div className="flex gap-3 overflow-x-auto pb-2">
+        {["Semua", ...Array.from(new Set(produk.map(p => p.kategori)))].map(k => <button key={k} className="chip" aria-pressed={k === kat} onClick={() => setKat(k)}>{k}</button>)}
+        <button className="chip" onClick={() => setMurah(!murah)}>{murah ? "Termurah" : "Termahal"}</button>
+      </div>
+      {tampil.length ? kartu(tampil) : !muatan && <p className="panel">Belum ada akun yang cocok.</p>}
+    </>}
+
+    {tab === "topup" && <>
+      <h1>Top up saldo</h1>
+      <div className="grid grid-cols-3 gap-3">{[10000, 25000, 50000, 100000, 200000, 500000].map((n, i) =>
+        <button key={n} className="tile" aria-pressed={n === nominal} style={{ background: WARNA[i % 5], outline: n === nominal ? "4px solid white" : "none" }} onClick={() => setNominal(n)}>{rp(n)}</button>)}</div>
+      <div className="panel space-y-3">
+        <input type="number" min={10000} aria-label="Nominal lain" value={nominal} onChange={e => setNominal(Number(e.target.value))} />
+        {qris ? <img src={qris} alt="QRIS pembayaran" className="w-full rounded-lg" /> : <p>QRIS belum dipasang. Minta QRIS ke admin.</p>}
         <button className="btn w-full" disabled={sibuk || nominal < 10000} onClick={topup}>Buat permintaan top up</button>
-        {qris ? <img src={qris} alt="QRIS pembayaran" className="w-full" /> : <p>QRIS belum dipasang. Minta QRIS ke admin.</p>}
-        <a className="btn w-full" href={wa(`Halo vena, saya ${me?.nama ?? ""} mau top up ${rp(nominal)}`)}>Chat WhatsApp</a>
-      </aside>
-    </div>
-    </MotionConfig>
-  );
+        <a className="menu" href={wa(`Halo vena, saya ${me?.nama ?? ""} mau top up ${rp(nominal)}`)}>Kirim bukti via WhatsApp</a>
+        <p className="text-sm">Saldo masuk setelah admin memverifikasi pembayaran.</p>
+      </div>
+    </>}
+
+    {tab === "transaksi" && <>
+      <h1>Transaksi</h1>
+      {!me ? masukDulu : <>
+        <h2>Pesanan</h2>
+        {!orders.length && <p className="panel">Belum ada pesanan.</p>}
+        {orders.map(o => <div key={o.id} className="panel flex items-center justify-between gap-2">
+          <span><b>#{o.nomor} {o.nama_produk}</b><br />{rp(o.harga)} · {o.status}</span>
+          <a className="btn" href={wa(`Halo vena\nNama: ${me.nama}\nPesanan: #${o.nomor}\nProduk: ${o.nama_produk}\nHarga: ${rp(o.harga)}\nPembayaran: Lunas (saldo)\nStatus: ${o.status}`)}>Chat</a>
+        </div>)}
+        <h2>Top up</h2>
+        {!topups.length && <p className="panel">Belum ada top up.</p>}
+        {topups.map(t => <div key={t.id} className="panel"><b>{rp(t.nominal)}</b> · {t.status}<br /><small>{tgl(t.dibuat)}</small></div>)}
+        <h2>Riwayat saldo</h2>
+        {!mutasi.length && <p className="panel">Saldo belum pernah berubah.</p>}
+        {mutasi.map(m => <div key={m.id} className="panel flex justify-between gap-2">
+          <span>{m.ket}<br /><small>{tgl(m.dibuat)}</small></span>
+          <b style={{ color: m.jumlah > 0 ? "#9dff3c" : "#ff6b6b" }}>{m.jumlah > 0 ? "+" : "-"}{rp(Math.abs(m.jumlah))}</b>
+        </div>)}
+      </>}
+    </>}
+
+    {tab === "profil" && <>
+      <h1>Profil</h1>
+      {!me ? masukDulu : <div className="panel space-y-3 text-center">
+        <div className="logo mx-auto grid h-20 w-20 place-items-center rounded-full border-4 border-black bg-pink-500 text-4xl">{me.nama.charAt(0).toUpperCase()}</div>
+        <p><b className="text-2xl">{me.nama}</b><br />ID #{me.id.slice(0, 8)}</p>
+        <p className="burst text-2xl">{rp(me.saldo)}</p>
+        {me.admin && <a className="menu" href="/admin">Dashboard admin</a>}
+        <button className="btn w-full" onClick={async () => { await db.auth.signOut(); await muat(); }}>Logout</button>
+      </div>}
+      <a className="menu" href={wa("Halo vena")}>Hubungi admin</a>
+      <a className="menu" href="/privasi">Kebijakan privasi</a>
+    </>}
+
+    {detail && <div className="fixed inset-0 z-30 overflow-y-auto bg-black/80 p-4" role="dialog" aria-modal="true">
+      <div className="panel mx-auto max-w-md space-y-3">
+        {detail.gambar && <img src={detail.gambar} alt={detail.nama} className="w-full rounded-lg" />}
+        <h2>{detail.nama}</h2>
+        <p>{detail.deskripsi || "Tanya admin untuk detail akun ini."}</p>
+        <b className="text-2xl text-yellow-300">{rp(harga(detail))}</b>
+        <button className="btn w-full" disabled={sibuk || detail.stok < 1} onClick={() => beli(detail)}>{detail.stok > 0 ? "Beli sekarang" : "Habis"}</button>
+        <button className="menu" onClick={() => setDetail(null)}>Tutup</button>
+      </div>
+    </div>}
+
+    <nav className="nav">{TAB.map(([id, nama, warna, d]) =>
+      <button key={id} aria-current={tab === id ? "page" : undefined} style={{ ["--a" as string]: warna }} onClick={() => ke(id)}>
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinejoin="round"><path d={d} /></svg>{nama}
+      </button>)}</nav>
+  </div>;
 }
