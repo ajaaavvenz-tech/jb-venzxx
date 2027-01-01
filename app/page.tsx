@@ -2,6 +2,8 @@
 import { tanya } from "@/lib/dialog";
 import { useCallback, useEffect, useState } from "react";
 import { db, rp, wa } from "@/lib/db";
+import Beli from "@/components/Beli";
+import { useIngat } from "@/lib/ingat";
 import BayarQris from "@/components/BayarQris";
 import Beranda, { faq } from "@/components/Beranda";
 import TopupGame, { Langkah } from "@/components/TopupGame";
@@ -32,9 +34,9 @@ export default function Home() {
   const [mutasi, setMutasi] = useState<Mutasi[]>([]);
   const [topups, setTopups] = useState<Topup[]>([]);
   const [cari, setCari] = useState("");
-  const [kat, setKat] = useState("Semua");
-  const [murah, setMurah] = useState(true);
-  const [nominal, setNominal] = useState(25000);
+  const [kat, setKat] = useIngat("kat", "Semua");
+  const [murah, setMurah] = useIngat("murah", true);
+  const [nominal, setNominal] = useIngat("nominal", 25000);
   const [qrBeli, setQrBeli] = useState<Produk | null>(null);
   const [detail, setDetail] = useState<Produk | null>(null);
   const [sibuk, setSibuk] = useState(false);
@@ -68,17 +70,7 @@ export default function Home() {
   const harga = (p: Produk) => p.harga_diskon ?? p.harga;
   async function beli(p: Produk) {
     if (!me) return location.assign("/masuk");
-    if (me.admin || process.env.NEXT_PUBLIC_GATEWAY === "on") { setDetail(null); return setQrBeli(p); }
-    return pakaiSaldo(p);
-  }
-  async function pakaiSaldo(p: Produk) {
-    if (!me) return;
-    if (!await tanya(`Beli ${p.nama} seharga ${rp(harga(p))} dengan saldo?`)) return;
-    setSibuk(true);
-    const { data, error } = await db.rpc("beli", { p_produk: p.id, p_req: crypto.randomUUID() });
-    setPesan(error ? error.message : `Pesanan #${data} dibuat. Cek halaman Transaksi.`);
-    setQrBeli(null); setDetail(null); await muat(); setSibuk(false);
-    if (!error) location.href = wa(`Halo Admin, saya sudah bayar pakai saldo.\nPesanan: #${data}\nProduk: ${p.nama}\nHarga: ${rp(harga(p))}`);
+    setDetail(null); setQrBeli(p);
   }
   async function topup() {
     if (!me) return location.assign("/masuk");
@@ -194,14 +186,7 @@ export default function Home() {
 
     {(tab === "stok" || tab === "saldo") && <Langkah jenis={tab} />}
 
-    {qrBeli && me && <div className="fixed inset-0 z-30 overflow-y-auto bg-black/80 p-4" role="dialog" aria-modal="true">
-      <div className="panel mx-auto max-w-md space-y-3">
-        <h2>{qrBeli.nama}</h2>
-        <BayarQris key={qrBeli.id} produk={qrBeli} selesai={muat} />
-        {me.saldo >= harga(qrBeli) && <button className="btn w-full" disabled={sibuk} onClick={() => pakaiSaldo(qrBeli)}>Pakai saldo saja</button>}
-        <button className="menu" onClick={() => setQrBeli(null)}>Tutup</button>
-      </div>
-    </div>}
+    {qrBeli && me && <Beli key={qrBeli.id} p={qrBeli} saldo={me.saldo} nama={me.nama} tutup={() => setQrBeli(null)} selesai={muat} />}
 
     {detail && <div className="fixed inset-0 z-30 overflow-y-auto bg-black/80 p-4" role="dialog" aria-modal="true">
       <div className="panel mx-auto max-w-md space-y-3">

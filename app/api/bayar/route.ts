@@ -45,6 +45,7 @@ export async function POST(req: Request) {
   if (ada) return Response.json({ trx: ada });
   const { nominal: diminta, produk } = await req.json();
   let nominal = diminta;
+  if (produk) return balas("Produk hanya bisa dibeli memakai saldo web.", 400);
   if (produk) {
     const { data: p } = await db.from("produk").select("harga,harga_diskon,stok").eq("id", produk).eq("aktif", true).single();
     if (!p || p.stok < 1) return balas("Stok habis.", 409);

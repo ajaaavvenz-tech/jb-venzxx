@@ -1,10 +1,12 @@
 "use client";
 import { useEffect, useState } from "react";
+import { useIngat } from "@/lib/ingat";
 import { db } from "@/lib/db";
 type L = { id: string; email: string | null; nama: string | null; lewat: string | null; masuk: string };
 
 export default function AdminLogin() {
-  const [jam, setJam] = useState(1), [list, setList] = useState<L[]>([]), [info, setInfo] = useState("");
+  const [jam, setJam] = useIngat("jam-login", 1);
+  const [list, setList] = useState<L[]>([]), [info, setInfo] = useState("");
   useEffect(() => {
     const muat = async () => {
       const { data, error } = await db.rpc("daftar_login", { p_jam: jam });
