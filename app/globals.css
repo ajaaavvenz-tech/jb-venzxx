@@ -33,3 +33,22 @@ body::before{content:"";position:fixed;inset:-20%;z-index:-1;pointer-events:none
 [data-tema=merdeka]{--y:#fff;--p:#e31b23;--c:#ff7b7b;--v:#b3000c}
 [data-tema=tahunbaru]{--y:#ffd700;--p:#ff6a00;--c:#7ad7ff;--v:#3b2bff}
 @media (prefers-reduced-motion:reduce){body::before,.melayang{animation:none}}
+body{background:#000}
+body::after{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(#ffffff22 1.5px,transparent 2px) 0 0/15px 15px}
+.muncul{animation:none}
+.card:hover,.card:active{transform:none;translate:0 -5px;rotate:-1deg}
+.btn:active,.chip:active,.menu:active,.tile:active{transform:none;translate:3px 3px;scale:.96}
+.btn:hover,.chip:hover,.menu:hover,.tile:hover{box-shadow:4px 4px 0 #000,0 0 16px var(--c)}
+#cerita .card{transition:none}
+#cerita p{backdrop-filter:blur(24px);background:#1b1530f2}
+.riak{position:fixed;z-index:60;width:16px;height:16px;margin:-8px;border-radius:50%;border:3px solid var(--y);pointer-events:none;animation:riak .45s ease-out forwards}
+@keyframes riak{to{transform:scale(5);opacity:0}}
+.hiasan{display:flex;justify-content:space-around;align-items:flex-start;padding:0 8px;color:#ffd86b;overflow:hidden}
+.hiasan b{font-size:.9rem;align-self:center}
+.ketupat{animation:ayun 3.5s ease-in-out infinite;transform-origin:top center}
+.bulan{filter:drop-shadow(0 0 10px #ffd86b);align-self:center}
+.bintang{animation:kelip 1.8s ease-in-out infinite alternate;font-size:1.4rem;align-self:center}
+@keyframes ayun{50%{transform:rotate(7deg) translateY(4px)}}
+@keyframes kelip{from{opacity:.2}to{opacity:1;text-shadow:0 0 12px #ffd86b}}
+main,nav~*{animation:masuk .35s ease-out}@keyframes masuk{from{opacity:0}}
+@media (prefers-reduced-motion:reduce){.ketupat,.bintang,main{animation:none}}

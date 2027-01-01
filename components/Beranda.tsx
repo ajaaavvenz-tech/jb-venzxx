@@ -1,3 +1,7 @@
+"use client";
+import { useLayoutEffect } from "react";
+import gsap from "gsap";
+import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { Banner } from "@/components/Tampilan";
 import { wa } from "@/lib/db";
 const W = ["#ff2e93", "#00e5ff", "#ffe600", "#9dff3c"];
@@ -19,6 +23,15 @@ export const faq = [
 const Judul = ({ t }: { t: string }) => <h2 className="!text-2xl">{t}</h2>;
 
 export default function Beranda() {
+  useLayoutEffect(() => {
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    gsap.registerPlugin(ScrollTrigger);
+    const ctx = gsap.context(() => {
+      const kartu = gsap.utils.toArray<HTMLElement>("#cerita .card");
+      kartu.slice(0, -1).forEach((el, i) => ScrollTrigger.create({ trigger: el, start: `top ${70 + i * 22}px`, endTrigger: kartu[kartu.length - 1], end: `top ${70 + (kartu.length - 1) * 22}px`, pin: true, pinSpacing: false }));
+    });
+    return () => ctx.revert();
+  }, []);
   return <div className="space-y-8">
     <section className="panel space-y-3 !p-2">
       <Banner />
