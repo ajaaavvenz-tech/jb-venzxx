@@ -1,4 +1,5 @@
 "use client";
+import { tanya } from "@/lib/dialog";
 import { useEffect, useState } from "react";
 import { db } from "@/lib/db";
 type R = Record<string, any>;
@@ -35,7 +36,7 @@ export default function AdminTampilan() {
       {list.filter(p => p.game === b.game).map(p => <div key={p.id} className="space-y-1 border-t border-white/30 pt-2"><b>{p.nama}</b>
         <input type="number" placeholder="Harga (ketik lalu pindah kolom)" defaultValue={p.harga ?? ""} onBlur={e => jalan(() => db.from("paket").update({ harga: Number(e.target.value) || null }).eq("id", p.id))} />
         {file("Gambar paket", f => jalan(async () => db.from("paket").update({ gambar: await unggah(f) }).eq("id", p.id)))}
-        <button className="chip" onClick={() => confirm(`Hapus ${p.nama}?`) && jalan(() => db.from("paket").delete().eq("id", p.id))}>Hapus</button></div>)}
+        <button className="chip" onClick={async () => await tanya(`Hapus ${p.nama}?`) && jalan(() => db.from("paket").delete().eq("id", p.id))}>Hapus</button></div>)}
     </section>
   </>;
 }

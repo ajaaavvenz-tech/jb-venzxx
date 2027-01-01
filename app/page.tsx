@@ -1,4 +1,5 @@
 "use client";
+import { tanya } from "@/lib/dialog";
 import { useCallback, useEffect, useState } from "react";
 import { db, rp, wa } from "@/lib/db";
 import BayarQris from "@/components/BayarQris";
@@ -72,7 +73,7 @@ export default function Home() {
   }
   async function pakaiSaldo(p: Produk) {
     if (!me) return;
-    if (!confirm(`Beli ${p.nama} seharga ${rp(harga(p))} dengan saldo?`)) return;
+    if (!await tanya(`Beli ${p.nama} seharga ${rp(harga(p))} dengan saldo?`)) return;
     setSibuk(true);
     const { data, error } = await db.rpc("beli", { p_produk: p.id, p_req: crypto.randomUUID() });
     setPesan(error ? error.message : `Pesanan #${data} dibuat. Cek halaman Transaksi.`);
@@ -111,8 +112,8 @@ export default function Home() {
   const masukDulu = <div className="panel space-y-3 text-center"><p>Masuk dulu untuk melihat bagian ini.</p><a className="btn" href="/masuk">Masuk / Daftar</a></div>;
 
   return <div className="mx-auto max-w-4xl space-y-5 p-3" style={{ ["--a" as string]: aksen }}>
-    <header className="flex items-center justify-between gap-2">
-      <div className="logo text-2xl">JB VENZXXX#</div>
+    <header className="kepala flex items-center justify-between gap-2">
+      <div className="logo text-xl"><small className="block text-yellow-200">🌙 ◆ Ramadan Kareem ◆</small>JB VENZXXX#</div>
       {me ? <button className="chip" onClick={() => ke("profil")}>{rp(me.saldo)}</button> : <a className="chip" href="/masuk">Masuk</a>}
     </header>
     {pesan && <button role="status" className="panel w-full text-left" onClick={() => setPesan("")}>{pesan} (ketuk untuk tutup)</button>}
@@ -148,7 +149,7 @@ export default function Home() {
         <button key={n} className="tile" aria-pressed={n === nominal} style={{ background: WARNA[i % 5], outline: n === nominal ? "4px solid white" : "none" }} onClick={() => setNominal(n)}>{rp(n)}</button>)}</div>
       <div className="panel space-y-3">
         <input type="number" min={10000} aria-label="Nominal lain" value={nominal} onChange={e => setNominal(Number(e.target.value))} />
-        {qris ? <img src={qris} alt="QRIS pembayaran" className="w-full rounded-lg" /> : <p>QRIS belum dipasang. Minta QRIS ke admin.</p>}
+        {qris ? <img src={qris} alt="QRIS pembayaran" className="qris" /> : <p>QRIS belum dipasang. Minta QRIS ke admin.</p>}
         {me && (me.admin || process.env.NEXT_PUBLIC_GATEWAY === "on") && <BayarQris nominal={nominal} selesai={muat} />}
         <p className="text-sm">Atau bayar manual:</p>
         <button className="btn w-full" disabled={sibuk || nominal < 10000} onClick={topup}>Buat permintaan top up</button>

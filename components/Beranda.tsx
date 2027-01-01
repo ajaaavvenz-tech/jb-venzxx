@@ -25,6 +25,15 @@ const Judul = ({ t }: { t: string }) => <h2 className="!text-2xl">{t}</h2>;
 export default function Beranda() {
   useLayoutEffect(() => {
     if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    let diam = 0;
+    const el = document.getElementById("komunitas");
+    const tahan = () => { diam = Date.now() + 8000; };
+    el?.addEventListener("pointerdown", tahan);
+    const t = setInterval(() => { if (el && !document.hidden && Date.now() > diam) el.scrollTo({ left: el.scrollLeft > 20 ? 0 : el.scrollWidth, behavior: "smooth" }); }, 4500);
+    return () => { clearInterval(t); el?.removeEventListener("pointerdown", tahan); };
+  }, []);
+  useLayoutEffect(() => {
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     gsap.registerPlugin(ScrollTrigger);
     const ctx = gsap.context(() => {
       const kartu = gsap.utils.toArray<HTMLElement>("#cerita .card");
@@ -54,6 +63,10 @@ export default function Beranda() {
       <p>Verifikasi top up saldo dilakukan manual oleh admin. Saldo baru bertambah setelah pembayaran dicek.</p>
       <p>Periksa detail produk sebelum membeli. Jangan pernah berikan password atau OTP kepada siapa pun.</p>
       <a className="menu" href="#bantuan">FAQ dan kontak bantuan</a><a className="menu" href="/privasi">Kebijakan privasi</a></section>
+    <section><Judul t="Komunitas" /><div id="komunitas" className="geser" data-lenis-prevent>
+      <div className="panel space-y-3"><b>IKUTI CHANNEL JB VENZXXX#</b><p>Info terbaru, update stok, promo, dan pengumuman.</p><a className="btn w-full" target="_blank" href="https://whatsapp.com/channel/0029Vb6DDfdHAdNZm4uely3o">IKUTI CHANNEL</a></div>
+      <div className="panel space-y-3"><b>GABUNG KOMUNITAS JB VENZXXX#</b><p>Bergabung dan dapatkan info seputar jual beli digital.</p><a className="btn w-full" target="_blank" href="https://chat.whatsapp.com/Jn65zt762Ab0Da790YfNt7?s=cl&p=a&iam=2">GABUNG GRUP</a></div>
+    </div></section>
     <section className="muncul panel text-center"><Judul t="Ulasan pembeli" /><p>Belum ada ulasan terverifikasi. Jadilah pembeli pertama yang memberi kabar ke admin.</p></section>
     <section className="muncul panel space-y-3 text-center"><Judul t="READY TO EXPLORE JB VENZXXX#?" />
       <p>Temukan layanan digital yang kamu butuhkan dalam satu tempat.</p>

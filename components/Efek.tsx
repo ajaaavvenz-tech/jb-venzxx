@@ -38,8 +38,6 @@ export default function Efek() {
       AOS.refreshHard();
       ctx?.revert();
       ctx = gsap.context(() => {
-        gsap.utils.toArray<HTMLElement>(".panel img.w-full").forEach(img =>
-          gsap.fromTo(img, { yPercent: -4, scale: 1.1 }, { yPercent: 4, scale: 1.1, ease: "none", scrollTrigger: { trigger: img.parentElement, scrub: true } }));
         gsap.to(".hiasan", { y: -20, ease: "none", scrollTrigger: { start: 0, end: 400, scrub: true } });
       });
       ScrollTrigger.refresh();
