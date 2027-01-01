@@ -1,4 +1,6 @@
 "use client";
+import AdminKontrol from "@/components/AdminKontrol";
+import AdminLogin from "@/components/AdminLogin";
 import { tanya } from "@/lib/dialog";
 import { useEffect, useRef, useState } from "react";
 import AdminTampilan from "@/components/AdminTampilan";
@@ -77,12 +79,6 @@ export default function Admin() {
     <h1>Dashboard admin</h1>
     {info && <p role="status" className="burst">{info}</p>}
 
-    <section className="panel space-y-2"><h2>Top up menunggu</h2>
-      {!top.length && <p>Tidak ada.</p>}
-      {top.map(t => <div key={t.id} className="flex justify-between gap-2"><span>{rp(t.nominal)} · user {t.user_id.slice(0, 8)}</span>
-        <button className="btn" disabled={sibuk} onClick={async () => await tanya(`Uang ${rp(t.nominal)} sudah masuk di mutasi?`) && jalan(async () => db.rpc("setujui_topup", { p_id: t.id }), "Saldo ditambahkan.")}>Setujui</button><button className="chip" disabled={sibuk} onClick={async () => await tanya("Tolak permintaan ini? Saldo tidak bertambah.") && jalan(async () => db.from("topup").update({ status: "ditolak" }).eq("id", t.id), "Ditolak.")}>Tolak</button></div>)}
-    </section>
-
     <section className="panel space-y-2"><h2>{f.id ? "Edit produk" : "Tambah produk"}</h2>
       {isi("nama", "Nama")}{isi("kategori", "Kategori")}{isi("harga", "Harga", "number")}{isi("harga_diskon", "Harga promo (boleh kosong)", "number")}{isi("stok", "Stok", "number")}{isi("deskripsi", "Deskripsi")}
       <label className="block">Foto<input key={f.id + String(!!foto)} type="file" accept="image/*" onChange={e => setFoto(e.target.files?.[0] ?? null)} /></label>
@@ -92,11 +88,6 @@ export default function Admin() {
       <button className="menu" disabled={sibuk} onClick={async () => await tanya("Hapus semua produk SOLD (stok 0) dari web dan admin?") && jalan(async () => db.from("produk").update({ dihapus: true, aktif: false }).eq("stok", 0), "Produk SOLD dihapus.")}>Hapus semua SOLD</button>
       {produk.map(p => <div key={p.id} className="flex items-center justify-between gap-2"><span>{p.nama} · {rp(p.harga)} · stok {p.stok}{p.aktif ? "" : " (sembunyi)"}</span>
         <button className="chip" onClick={() => { setF({ ...p, harga: String(p.harga), harga_diskon: p.harga_diskon ? String(p.harga_diskon) : "", stok: String(p.stok), gambar: p.gambar ?? "" }); setFoto(null); window.scrollTo(0, 0); }}>Edit</button><button className="chip" disabled={sibuk} onClick={async () => await tanya(`Hapus ${p.nama} dari web dan admin?`) && jalan(async () => db.from("produk").update({ dihapus: true, aktif: false }).eq("id", p.id), "Produk dihapus.")}>Hapus</button></div>)}
-    </section>
-
-    <section className="panel space-y-2"><h2>Ganti QRIS</h2>
-      <button className="menu" disabled={sibuk} onClick={async () => await tanya("Hapus QRIS dari halaman pembeli?") && jalan(async () => db.from("setelan").delete().eq("kunci", "qris"), "QRIS dihapus.")}>Hapus QRIS</button>
-      <input type="file" accept="image/*" disabled={sibuk} onChange={async e => { const x = e.target.files?.[0]; if (x && await tanya("Pakai gambar ini sebagai QRIS toko?")) jalan(async () => db.from("setelan").upsert({ kunci: "qris", nilai: await unggah("media", x, eks(x)) }), "QRIS diganti."); }} />
     </section>
 
     <section className="panel space-y-2"><h2>VN global</h2>
@@ -109,6 +100,8 @@ export default function Admin() {
         {m.jenis === "musik" && <button className="chip" onClick={() => jalan(async () => db.from("media").update({ urutan: Math.min(...media.map(x => x.urutan)) - 1 }).eq("id", m.id), "Urutan diubah.")}>Naik</button>}
         <button className="chip" onClick={async () => await tanya("Hapus dari web?") && jalan(async () => db.from("media").delete().eq("id", m.id), "Dihapus.")}>Hapus</button></span></div>)}
     </section>
+    <AdminLogin />
+    <AdminKontrol />
     <AdminTampilan />
     <a className="menu" href="/">Kembali ke toko</a>
   </main>;

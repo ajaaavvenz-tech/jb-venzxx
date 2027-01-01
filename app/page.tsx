@@ -10,7 +10,7 @@ type Produk = { id: string; nama: string; deskripsi: string; kategori: string; h
 type Profil = { id: string; nama: string; saldo: number; admin: boolean };
 type Pesanan = { id: string; nomor: number; nama_produk: string; harga: number; status: string };
 type Mutasi = { id: number; jumlah: number; ket: string; dibuat: string };
-type Topup = { id: string; nominal: number; status: string; dibuat: string };
+type Topup = { id: string; nominal: number; status: string; dibuat: string; alasan?: string };
 
 const TAB = [
   ["home", "Home", "#ffe600", "M3 11l9-8 9 8v10h-6v-6H9v6H3z"],
@@ -169,7 +169,7 @@ export default function Home() {
         </div>)}
         <h2>Top up</h2>
         {!topups.length && <p className="panel">Belum ada top up.</p>}
-        {topups.map(t => <div key={t.id} className="panel"><b>{rp(t.nominal)}</b> · {t.status}<br /><small>{tgl(t.dibuat)}</small></div>)}
+        {topups.map(t => <div key={t.id} className="panel"><b>{rp(t.nominal)}</b> · {t.status}{t.alasan && ` (${t.alasan})`}<br /><small>{tgl(t.dibuat)}</small></div>)}
         <h2>Riwayat saldo</h2>
         {!mutasi.length && <p className="panel">Saldo belum pernah berubah.</p>}
         {mutasi.map(m => <div key={m.id} className="panel flex justify-between gap-2">
