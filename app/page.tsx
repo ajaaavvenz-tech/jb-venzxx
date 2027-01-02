@@ -9,7 +9,7 @@ import BayarQris from "@/components/BayarQris";
 import Beranda, { faq } from "@/components/Beranda";
 import TopupGame, { Langkah } from "@/components/TopupGame";
 
-type Produk = { id: string; nama: string; deskripsi: string; kategori: string; harga: number; harga_diskon: number | null; stok: number; gambar: string | null };
+type Produk = { id: string; nama: string; deskripsi: string; kategori: string; harga: number; harga_diskon: number | null; stok: number; gambar: string | null; tingkat: string | null };
 type Profil = { id: string; nama: string; saldo: number; admin: boolean };
 type Pesanan = { id: string; nomor: number; nama_produk: string; harga: number; status: string };
 type Mutasi = { id: number; jumlah: number; ket: string; dibuat: string };
@@ -25,6 +25,7 @@ const TAB = [
   ["bantuan", "Bantuan", "#fffbea", "M12 22a10 10 0 100-20 10 10 0 000 20zM9 9a3 3 0 116 0c0 2-3 2-3 5M12 18h.01"],
 ] as const;
 const WARNA = ["#ff2e93", "#00e5ff", "#9dff3c", "#ff8a00", "#ffe600"];
+const BADGE: Record<string, string> = { pelajar: "#3b82f6", reguler: "#9b35ff", premium: "#d4af37" };
 const tgl = (d: string) => new Date(d).toLocaleString("id-ID", { dateStyle: "medium", timeStyle: "short" });
 
 export default function Home() {
@@ -39,6 +40,7 @@ export default function Home() {
   const [murah, setMurah] = useIngat("murah", true);
   const [nominal, setNominal] = useIngat("nominal", 25000);
   const [qrBeli, setQrBeli] = useState<Produk | null>(null);
+  const [habis, setHabis] = useState<Produk | null>(null);
   const [detail, setDetail] = useState<Produk | null>(null);
   const [sibuk, setSibuk] = useState(false);
   const [muatan, setMuatan] = useState(true);
@@ -71,6 +73,7 @@ export default function Home() {
   const harga = (p: Produk) => p.harga_diskon ?? p.harga;
   async function beli(p: Produk) {
     if (!me) return location.assign("/masuk");
+    if (p.stok < 1) return setHabis(p);
     setDetail(null); setQrBeli(p);
   }
   async function topup() {
@@ -89,17 +92,19 @@ export default function Home() {
   const aksen = TAB.find(t => t[0] === tab)![2];
 
   const kartu = (list: Produk[]) => <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
-    {list.map((p, i) => <article key={p.id} className="card panel flex flex-col gap-1 !p-2" style={{ ["--a" as string]: WARNA[i % 5] }}>
-      <button onClick={() => setDetail(p)} aria-label={`Detail ${p.nama}`}>
-        {p.gambar ? <img src={p.gambar} alt={p.nama} loading="lazy" className="aspect-square w-full rounded-lg object-cover" />
+    {list.map((p, i) => <article key={p.id} className="card panel relative flex flex-col gap-1 !p-2" style={{ ["--a" as string]: WARNA[i % 5] }}>
+      <button onClick={() => setDetail(p)} aria-label={`Detail ${p.nama}`} className="relative">
+        {p.gambar ? <img src={p.gambar} alt={p.nama} loading="lazy" className="aspect-square w-full rounded-lg object-cover" style={p.stok < 1 ? { filter: "grayscale(1) brightness(.6)" } : undefined} />
           : <div className="logo grid aspect-square place-items-center text-xl">{p.kategori}</div>}
+        {p.stok < 1 && <b className="absolute inset-0 grid place-items-center rotate-[-8deg] text-3xl text-red-500" style={{ WebkitTextStroke: "2px black" }}>SOLD</b>}
       </button>
-      <span className="self-start rounded px-2 text-sm font-bold text-black" style={{ background: WARNA[i % 5] }}>{p.kategori}</span>
+      <div className="flex gap-1"><span className="self-start rounded px-2 text-sm font-bold text-black" style={{ background: WARNA[i % 5] }}>{p.kategori}</span>
+        {p.tingkat && <span className="self-start rounded px-2 text-sm font-bold text-black" style={{ background: BADGE[p.tingkat] }}>{p.tingkat.toUpperCase()}</span>}</div>
       <b>{p.nama}</b>
       {p.harga_diskon !== null && <s className="text-sm opacity-60">{rp(p.harga)}</s>}
       <b className="mt-auto text-xl text-yellow-300">{rp(harga(p))}</b>
-      <small>{p.stok > 0 ? `Stok ${p.stok}` : "Habis"}</small>
-      <button className="btn" disabled={sibuk || p.stok < 1} onClick={() => beli(p)}>Beli</button>
+      <small>{p.stok > 0 ? `Stok ${p.stok}` : "SOLD"}</small>
+      <button className="btn" disabled={sibuk} onClick={() => p.stok < 1 ? setHabis(p) : beli(p)}>{p.stok > 0 ? "Beli" : "SOLD / SUDAH TERJUAL"}</button>
     </article>)}
   </div>;
   const masukDulu = <div className="panel space-y-3 text-center"><p>Masuk dulu untuk melihat bagian ini.</p><a className="btn" href="/masuk">Masuk / Daftar</a></div>;
@@ -187,6 +192,11 @@ export default function Home() {
     </>}
 
     {(tab === "stok" || tab === "saldo") && <Langkah jenis={tab} />}
+
+    {habis && <div className="fixed inset-0 z-30 grid place-items-center bg-black/80 p-4" role="dialog" aria-modal="true">
+      <div className="panel max-w-sm space-y-3 text-center"><p className="burst">MAAF, AKUN YANG ANDA PILIH SUDAH TERJUAL / SOLD. SILAKAN PILIH AKUN LAIN. TERIMA KASIH 😘</p>
+        <button className="btn w-full" onClick={() => { setHabis(null); ke("stok"); }}>Pilih Akun Lain</button>
+        <button className="menu" onClick={() => setHabis(null)}>Tutup</button></div></div>}
 
     {qrBeli && me && <Beli key={qrBeli.id} p={qrBeli} saldo={me.saldo} nama={me.nama} tutup={() => setQrBeli(null)} selesai={muat} />}
 
