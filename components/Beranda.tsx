@@ -4,6 +4,7 @@ import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { Banner } from "@/components/Tampilan";
 import { wa } from "@/lib/db";
+import Banner from "@/components/Banner";
 const W = ["#ff2e93", "#00e5ff", "#ffe600", "#9dff3c"];
 const halo = wa("Halo Admin JB VENZXXX#, saya ingin bertanya mengenai layanan marketplace.");
 const prinsip = [["TRUST", "Mengutamakan kepercayaan."], ["TRANSPARENCY", "Informasi produk dan transaksi jelas."], ["RESPONSIVE", "Bantuan pelanggan mudah dijangkau."], ["RESPONSIBILITY", "Bertanggung jawab dalam pelayanan."]];
@@ -59,6 +60,7 @@ export default function Beranda() {
       {langkah.map((l, i) => <div key={l} className="panel flex items-center gap-3"><b className="logo text-2xl" style={{ color: W[i % 4] }}>0{i + 1}</b>{l}</div>)}</section>
     <section className="muncul"><Judul t="Explore our services" /><div className="grid grid-cols-2 gap-3">
       {layanan.map(([n, h], i) => <a key={n} className="tile" style={{ background: W[i % 4] }} href={h}>{n}</a>)}</div></section>
+    <section className="muncul"><Banner /></section>
     <section className="muncul panel space-y-3"><Judul t="Transparency center" />
       <p>Verifikasi top up saldo dilakukan manual oleh admin. Saldo baru bertambah setelah pembayaran dicek.</p>
       <p>Periksa detail produk sebelum membeli. Jangan pernah berikan password atau OTP kepada siapa pun.</p>

@@ -7,6 +7,9 @@ import Keamanan from "@/components/Keamanan";
 import { useIngat } from "@/lib/ingat";
 import BayarQris from "@/components/BayarQris";
 import Beranda, { faq } from "@/components/Beranda";
+import Bantuan from "@/components/Bantuan";
+import Testimoni from "@/components/Testimoni";
+import Banding from "@/components/Banding";
 import TopupGame, { Langkah } from "@/components/TopupGame";
 
 type Produk = { id: string; nama: string; deskripsi: string; kategori: string; harga: number; harga_diskon: number | null; stok: number; gambar: string | null; tingkat: string | null };
@@ -42,6 +45,7 @@ export default function Home() {
   const [qrBeli, setQrBeli] = useState<Produk | null>(null);
   const [habis, setHabis] = useState<Produk | null>(null);
   const [detail, setDetail] = useState<Produk | null>(null);
+  const [stokTab, setStokTab] = useState<"semua" | "testimoni">("semua");
   const [sibuk, setSibuk] = useState(false);
   const [muatan, setMuatan] = useState(true);
   const [pesan, setPesan] = useState("");
@@ -121,21 +125,20 @@ export default function Home() {
 
     {tab === "stok" && <>
       <h1>Stok akun</h1>
-      <input placeholder="Cari akun..." value={cari} onChange={e => setCari(e.target.value)} />
-      <div className="flex gap-3 overflow-x-auto pb-2">
-        {["Semua", ...Array.from(new Set(produk.map(p => p.kategori)))].map(k => <button key={k} className="chip" aria-pressed={k === kat} onClick={() => setKat(k)}>{k}</button>)}
-        <button className="chip" onClick={() => setMurah(!murah)}>{murah ? "Termurah" : "Termahal"}</button>
-      </div>
-      {tampil.length ? kartu(tampil) : !muatan && <p className="panel">Belum ada akun yang cocok.</p>}
+      <div className="flex gap-3">{[["semua", "Semua Stok"], ["testimoni", "Testimoni Transaksi"]].map(([t, n]) => <button key={t} className="chip" aria-pressed={stokTab === t} onClick={() => setStokTab(t as "semua" | "testimoni")}>{n}</button>)}</div>
+      {stokTab === "testimoni" ? <Testimoni /> : <>
+        <input placeholder="Cari akun..." value={cari} onChange={e => setCari(e.target.value)} />
+        <div className="flex gap-3 overflow-x-auto pb-2">
+          {["Semua", ...Array.from(new Set(produk.map(p => p.kategori)))].map(k => <button key={k} className="chip" aria-pressed={k === kat} onClick={() => setKat(k)}>{k}</button>)}
+          <button className="chip" onClick={() => setMurah(!murah)}>{murah ? "Termurah" : "Termahal"}</button>
+        </div>
+        {tampil.length ? kartu(tampil) : !muatan && <p className="panel">Belum ada akun yang cocok.</p>}
+      </>}
     </>}
 
     {tab === "topup" && <TopupGame />}
 
-    {tab === "bantuan" && <>
-      <h1>Bantuan</h1>
-      <a className="btn w-full" href={wa("Halo Admin JB VENZXXX#, saya ingin bertanya mengenai layanan marketplace.")}>Chat admin di WhatsApp</a>
-      {faq.map(([q, j]) => <details key={q} className="panel"><summary className="cursor-pointer font-bold">{q}</summary><p className="mt-2">{j}</p></details>)}
-    </>}
+    {tab === "bantuan" && <Bantuan />}
 
     {tab === "saldo" && <>
       <h1>Saldo</h1>
