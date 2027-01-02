@@ -3,6 +3,7 @@ import { tanya } from "@/lib/dialog";
 import { useCallback, useEffect, useState } from "react";
 import { db, rp, wa } from "@/lib/db";
 import Beli from "@/components/Beli";
+import Keamanan from "@/components/Keamanan";
 import { useIngat } from "@/lib/ingat";
 import BayarQris from "@/components/BayarQris";
 import Beranda, { faq } from "@/components/Beranda";
@@ -180,6 +181,7 @@ export default function Home() {
         {me.admin && <a className="menu" href="/admin">Dashboard admin</a>}
         <button className="btn w-full" onClick={async () => { await db.auth.signOut(); await muat(); }}>Logout</button>
       </div>}
+      <Keamanan userId={me.id} />
       <a className="menu" href={wa("Halo vena")}>Hubungi admin</a>
       <a className="menu" href="/privasi">Kebijakan privasi</a>
     </>}

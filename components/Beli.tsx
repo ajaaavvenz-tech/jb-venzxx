@@ -11,7 +11,7 @@ export default function Beli({ p, saldo, nama, tutup, selesai }: { p: P; saldo: 
     setSibuk(true); setInfo("Transaksi sedang diproses. Jangan tekan tombol lagi.");
     req.current ||= crypto.randomUUID();
     const { data, error } = await db.rpc("beli", { p_produk: p.id, p_req: req.current });
-    if (error) setInfo(error.code === "P0001" ? `${error.message}. Saldo kamu tidak terpotong.` : "Status transaksi belum dapat dipastikan. Periksa riwayat sebelum mencoba lagi.");
+    if (error) { db.rpc("catat_keamanan", { p_jenis: "beli_gagal" }); setInfo(error.code === "P0001" ? `${error.message}. Saldo kamu tidak terpotong.` : "Status transaksi belum dapat dipastikan. Periksa riwayat sebelum mencoba lagi."); }
     else { setInfo("Pembelian berhasil. Saldo telah dipotong."); setHasil({ nomor: data, sisa: saldo - harga }); selesai(); }
     setSibuk(false);
   }

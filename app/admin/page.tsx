@@ -1,4 +1,5 @@
 "use client";
+import AdminLaporan from "@/components/AdminLaporan";
 import AdminKontrol from "@/components/AdminKontrol";
 import AdminLogin from "@/components/AdminLogin";
 import { tanya } from "@/lib/dialog";
@@ -101,6 +102,7 @@ export default function Admin() {
         <button className="chip" onClick={async () => await tanya("Hapus dari web?") && jalan(async () => db.from("media").delete().eq("id", m.id), "Dihapus.")}>Hapus</button></span></div>)}
     </section>
     <AdminLogin />
+    <AdminLaporan />
     <AdminKontrol />
     <AdminTampilan />
     <a className="menu" href="/">Kembali ke toko</a>
